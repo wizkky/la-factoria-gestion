@@ -31,9 +31,9 @@ jobs:
           touch tests/database.sqlite
       - name: Inicializar SQLite y cargar datos ficticios
         run: |
-          vendor/bin/phpunit --testsuite Sequential-1 --stop-on-failure --stop-on-error
-          vendor/bin/phpunit --testsuite Sequential-2 --stop-on-failure --stop-on-error
+          vendor/bin/phpunit --no-coverage --testsuite Sequential-1 --stop-on-failure --stop-on-error
+          vendor/bin/phpunit --no-coverage --testsuite Sequential-2 --stop-on-failure --stop-on-error
       - name: Probar venta, stock y devoluciones
         run: |
-          vendor/bin/phpunit tests/Feature/CreateOrderTest.php --filter 'test_create_and_edit_order_with_low_stock|test_create_order_with_grouped_products|test_refund_order_with_grouped_products' --stop-on-failure --stop-on-error
-          vendor/bin/phpunit tests/Feature/OrderRefundTest.php --stop-on-failure --stop-on-error
+          vendor/bin/phpunit --no-coverage tests/Feature/CreateOrderTest.php --filter 'test_create_and_edit_order_with_low_stock|test_create_order_with_grouped_products|test_refund_order_with_grouped_products' --stop-on-failure --stop-on-error
+          vendor/bin/phpunit --no-coverage tests/Feature/OrderRefundTest.php --stop-on-failure --stop-on-error

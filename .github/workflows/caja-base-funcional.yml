@@ -1,0 +1,39 @@
+name: Prueba funcional de caja base
+
+on:
+  push:
+    branches: [feat/caja-base-local]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pos-flow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Blair2004/NexoPOS
+          ref: v6.3.0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@b7d1d9c9a92d8d8463ce36d7f60da34d461724f8
+        with:
+          php-version: '8.4'
+          extensions: curl, dom, gd, intl, mbstring, pdo_sqlite, sqlite3, xml, zip
+          coverage: none
+      - name: Preparar entorno de pruebas aislado
+        run: |
+          cp .env.example .env
+          composer install --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
+          php artisan key:generate --no-interaction
+          touch tests/database.sqlite
+      - name: Inicializar SQLite y cargar datos ficticios
+        run: |
+          vendor/bin/phpunit --testsuite Sequential-1 --stop-on-failure --stop-on-error
+          vendor/bin/phpunit --testsuite Sequential-2 --stop-on-failure --stop-on-error
+      - name: Probar venta, stock y devoluciones
+        run: |
+          vendor/bin/phpunit tests/Feature/CreateOrderTest.php --filter 'test_create_and_edit_order_with_low_stock|test_create_order_with_grouped_products|test_refund_order_with_grouped_products' --stop-on-failure --stop-on-error
+          vendor/bin/phpunit tests/Feature/OrderRefundTest.php --stop-on-failure --stop-on-error

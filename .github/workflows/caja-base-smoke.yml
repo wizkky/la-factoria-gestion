@@ -1,0 +1,45 @@
+name: Prueba de arranque de caja local
+
+on:
+  push:
+    branches: [feat/caja-base-local]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar configuración desechable
+        run: |
+          cp .env.example .env
+          printf '\nTUUPOS_MODE=mock\n' >> .env
+          docker compose config --quiet
+      - name: Construir y arrancar NexoPOS y MySQL
+        run: docker compose up -d --build --wait --wait-timeout 120
+      - name: Comprobar MySQL
+        run: docker compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE" -Nse "SELECT 1" | grep -qx 1'
+      - name: Comprobar que NexoPOS responde por HTTP
+        run: |
+          base=http://127.0.0.1:8080
+          for i in $(seq 1 30); do
+            status="$(curl -sSL --max-time 5 -o /tmp/factoria-smoke.html -w '%{http_code}' "$base/" || true)"
+            if [ "$status" = 200 ] && grep -qiE 'nexo[[:space:]]*pos|nexopos' /tmp/factoria-smoke.html; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'No se pudo confirmar una página de NexoPOS en el puerto 8080.' >&2
+          exit 1
+      - name: Estado y logs si falla
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=80
+      - name: Limpiar contenedores y volúmenes de prueba
+        if: always()
+        run: docker compose down --volumes --remove-orphans
